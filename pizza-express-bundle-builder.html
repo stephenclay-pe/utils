@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PizzaExpress Bundle Builder</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --red: #C8102E;
+    --red-dark: #9e0c22;
+    --red-light: #f5c6cf;
+    --cream: #FDF8F3;
+    --charcoal: #1A1A1A;
+    --mid: #444;
+    --muted: #888;
+    --border: #E8E0D8;
+    --success: #2D7D46;
+    --warning: #B45309;
+    --info: #1D4ED8;
+    --step-inactive: #D4CCC4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--charcoal);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--charcoal);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+  }
+
+  .logo-badge {
+    background: var(--red);
+    color: white;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 1px;
+    padding: 4px 12px;
+    border-radius: 4px;
+  }
+
+  .header-title { color: white; font-size: 14px; font-weight: 500; opacity: 0.85; }
+
+  .header-step-pill {
+    margin-left: auto;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.7);
+    font-size: 12px; font-weight: 500;
+    padding: 4px 12px; border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: calc(100vh - 64px);
+  }
+
+  aside {
+    background: white;
+    border-right: 1px solid var(--border);
+    padding: 28px 0;
+    position: sticky;
+    top: 64px;
+    height: calc(100vh - 64px);
+    overflow-y: auto;
+  }
+
+  .sidebar-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--muted);
+    padding: 0 20px; margin-bottom: 12px;
+  }
+
+  .step-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 20px; cursor: pointer;
+    transition: background 0.15s; border-left: 3px solid transparent;
+  }
+  .step-item.active { background: #FFF5F7; border-left-color: var(--red); }
+  .step-item.locked { opacity: 0.4; cursor: not-allowed; }
+
+  .step-dot {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid var(--step-inactive);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: var(--step-inactive);
+    flex-shrink: 0; margin-top: 1px; transition: all 0.2s;
+  }
+  .step-item.active .step-dot { border-color: var(--red); color: var(--red); background: var(--red-light); }
+  .step-item.done .step-dot { background: var(--success); border-color: var(--success); color: white; }
+
+  .step-name { font-size: 12px; font-weight: 600; color: var(--mid); line-height: 1.3; }
+  .step-item.active .step-name { color: var(--charcoal); }
+  .step-sub { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+
+  main { padding: 36px 40px; max-width: 880px; }
+
+  .section-number { font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 2px; color: var(--red); margin-bottom: 4px; }
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: 1px; color: var(--charcoal); line-height: 1; margin-bottom: 6px; }
+  .section-desc { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+
+  .card { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin-bottom: 16px; }
+
+  .card-title {
+    font-size: 13px; font-weight: 600; color: var(--mid);
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+
+  .badge-req { background: #FEE2E2; color: var(--red); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; text-transform: uppercase; }
+  .badge-opt { background: #F3F4F6; color: #6B7280; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; text-transform: uppercase; }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .field-row.single { grid-template-columns: 1fr; }
+  .field-row.five { grid-template-columns: repeat(5, 1fr); }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+
+  label { font-size: 11px; font-weight: 600; color: var(--mid); letter-spacing: 0.3px; }
+
+  input, select, textarea {
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    color: var(--charcoal); background: var(--cream);
+    border: 1.5px solid var(--border); border-radius: 6px;
+    padding: 8px 11px; outline: none;
+    transition: border-color 0.15s; width: 100%;
+  }
+  input:focus, select:focus { border-color: var(--red); background: white; }
+  input.err { border-color: #FECACA; background: #FFF5F5; }
+
+  /* DAY TABLE */
+  .day-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .day-table th { text-align: left; padding: 6px 8px; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+  .day-table td { padding: 5px 8px; border-bottom: 1px solid #F3F0EC; }
+  .day-table td:first-child { font-size: 11px; font-weight: 600; color: var(--mid); width: 100px; }
+
+  /* CATEGORY BLOCK */
+  .category-block { border: 1.5px solid var(--border); border-radius: 10px; margin-bottom: 16px; overflow: visible; }
+  .category-header { background: #F8F5F2; padding: 12px 16px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); border-radius: 10px 10px 0 0; }
+  .cat-num { background: var(--red); color: white; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .cat-name-input { background: transparent; border: none; font-weight: 600; font-size: 13px; padding: 2px 4px; color: var(--charcoal); flex: 1; }
+  .cat-name-input:focus { outline: 1px dashed var(--red); border-radius: 3px; background: white; }
+  .category-body { padding: 16px; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+  /* PRODUCT ROW */
+  .product-row { background: #FAFAFA; border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 8px; }
+
+  /* ── MULTI-SELECT DROPDOWN ── */
+  .ms-wrapper { position: relative; }
+
+  .ms-trigger {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
+    min-height: 40px; padding: 5px 10px;
+    background: var(--cream); border: 1.5px solid var(--border);
+    border-radius: 6px; cursor: pointer; transition: border-color 0.15s;
+    user-select: none;
+  }
+  .ms-trigger:hover, .ms-trigger.open { border-color: var(--red); background: white; }
+
+  .ms-placeholder { font-size: 13px; color: #AAA; }
+
+  .ms-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--red-light); color: var(--red-dark);
+    font-size: 11px; font-weight: 600;
+    padding: 3px 8px; border-radius: 4px; line-height: 1.3;
+  }
+  .ms-tag-x { cursor: pointer; font-size: 14px; line-height: 1; margin-left: 2px; opacity: 0.6; }
+  .ms-tag-x:hover { opacity: 1; }
+  .ms-arrow { margin-left: auto; font-size: 10px; color: var(--muted); flex-shrink: 0; padding-left: 6px; transition: transform 0.15s; }
+  .ms-trigger.open .ms-arrow { transform: rotate(180deg); }
+
+  .ms-dropdown {
+    display: none;
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    background: white; border: 1.5px solid var(--border);
+    border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,0.13);
+    z-index: 400; max-height: 280px; overflow-y: auto;
+  }
+  .ms-dropdown.open { display: block; }
+
+  .ms-search { padding: 8px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: white; }
+  .ms-search input {
+    width: 100%; font-size: 12px; padding: 5px 9px;
+    border: 1.5px solid var(--border); border-radius: 5px;
+    background: var(--cream);
+  }
+  .ms-search input:focus { border-color: var(--red); background: white; }
+
+  .ms-option {
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 12px; cursor: pointer;
+    font-size: 13px; transition: background 0.1s; border-bottom: 1px solid #F8F5F2;
+  }
+  .ms-option:last-child { border-bottom: none; }
+  .ms-option:hover { background: #FFF5F7; }
+  .ms-option.selected { background: #FFF0F3; }
+
+  .ms-check {
+    width: 16px; height: 16px; border-radius: 4px;
+    border: 2px solid var(--border); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; transition: all 0.15s;
+  }
+  .ms-option.selected .ms-check { background: var(--red); border-color: var(--red); color: white; }
+
+  .ms-empty { padding: 14px; font-size: 12px; color: var(--muted); text-align: center; }
+
+  .ms-product-header {
+    padding: 8px 12px 3px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.4px;
+    color: var(--charcoal); background: #F8F5F2;
+    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    margin-top: 2px;
+  }
+  .ms-product-header:first-child { margin-top: 0; border-top: none; }
+
+  .ms-sub-option { padding-left: 28px !important; }
+  .ms-sub-option .ms-check { width: 14px; height: 14px; border-radius: 3px; font-size: 9px; }
+
+  /* PORTIONS TABLE */
+  .portions-area { margin-top: 12px; }
+  .portions-header {
+    display: grid; gap: 8px; padding: 0 10px 5px;
+    font-size: 10px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .portion-row {
+    display: grid; gap: 8px; align-items: center;
+    padding: 7px 10px;
+    background: white; border: 1px solid var(--border);
+    border-radius: 6px; margin-bottom: 5px;
+  }
+  .portion-name { font-weight: 500; color: var(--mid); font-size: 12px; }
+  .portion-row input { padding: 5px 7px; font-size: 12px; text-align: center; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 6px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; padding: 9px 18px; border-radius: 7px; border: none; cursor: pointer; transition: all 0.15s; }
+  .btn-primary { background: var(--red); color: white; }
+  .btn-primary:hover { background: var(--red-dark); }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-secondary { background: white; color: var(--charcoal); border: 1.5px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--charcoal); }
+  .btn-ghost { background: transparent; color: var(--red); padding: 6px 10px; font-size: 12px; }
+  .btn-ghost:hover { background: var(--red-light); }
+  .btn-danger { background: transparent; color: #DC2626; border: 1px solid #FECACA; padding: 5px 10px; font-size: 11px; }
+  .btn-danger:hover { background: #FEF2F2; }
+
+  .actions { display: flex; gap: 10px; margin-top: 24px; align-items: center; }
+
+  .alert { border-radius: 8px; padding: 12px 16px; font-size: 13px; margin-bottom: 16px; display: flex; gap: 10px; align-items: flex-start; }
+  .alert-info { background: #EFF6FF; border: 1px solid #BFDBFE; color: var(--info); }
+  .alert-success { background: #ECFDF5; border: 1px solid #A7F3D0; color: var(--success); }
+  .alert-warning { background: #FFFBEB; border: 1px solid #FDE68A; color: var(--warning); }
+  .alert-error { background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626; }
+
+  /* CSV */
+  .csv-output { background: #1A1A1A; border-radius: 10px; overflow: hidden; margin-top: 16px; }
+  .csv-toolbar { background: #2D2D2D; padding: 10px 16px; display: flex; align-items: center; gap: 10px; }
+  .csv-label { font-family: 'DM Mono', monospace; font-size: 11px; color: #AAA; flex: 1; }
+  .btn-copy { background: #444; color: #DDD; border: none; border-radius: 5px; padding: 5px 12px; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 600; }
+  .btn-copy:hover { background: var(--red); color: white; }
+  pre { font-family: 'DM Mono', monospace; font-size: 11.5px; color: #B8E0B8; padding: 20px; overflow-x: auto; white-space: pre; line-height: 1.6; }
+
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2.5px solid rgba(0,0,0,0.1); border-top-color: var(--red); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; }
+  .spinner.white { border-color: rgba(255,255,255,0.3); border-top-color: white; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .lookup-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .lookup-table th { text-align: left; padding: 6px 10px; background: #F3F0EC; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .lookup-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 11px; }
+  .lookup-table td:first-child { font-family: 'DM Sans', sans-serif; font-weight: 500; }
+  .status-ok { color: var(--success); font-weight: 700; }
+
+  .hidden { display: none !important; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="logo-badge">PE</div>
+  <div class="header-title">Bundle Builder</div>
+  <div class="header-step-pill" id="stepPill">Step 1 of 6</div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="sidebar-label">Steps</div>
+    <div class="step-item active" data-step="1" onclick="navTo(1)">
+      <div class="step-dot">1</div>
+      <div class="step-text"><div class="step-name">Bundle Header</div><div class="step-sub">Name, prices, menus</div></div>
+    </div>
+    <div class="step-item" data-step="2" onclick="navTo(2)">
+      <div class="step-dot">2</div>
+      <div class="step-text"><div class="step-name">Availability</div><div class="step-sub">Dates & day windows</div></div>
+    </div>
+    <div class="step-item" data-step="4" onclick="navTo(4)">
+      <div class="step-dot">3</div>
+      <div class="step-text"><div class="step-name">API Connection</div><div class="step-sub">Fetch live products</div></div>
+    </div>
+    <div class="step-item locked" data-step="3" onclick="navTo(3)">
+      <div class="step-dot">4</div>
+      <div class="step-text"><div class="step-name">Categories & Products</div><div class="step-sub">Select from menu</div></div>
+    </div>
+    <div class="step-item locked" data-step="5" onclick="navTo(5)">
+      <div class="step-dot">5</div>
+      <div class="step-text"><div class="step-name">Review</div><div class="step-sub">Confirm IDs & uplifts</div></div>
+    </div>
+    <div class="step-item locked" data-step="6" onclick="navTo(6)">
+      <div class="step-dot">6</div>
+      <div class="step-text"><div class="step-name">Generate CSV</div><div class="step-sub">Download & copy</div></div>
+    </div>
+  </aside>
+
+  <main>
+
+    <!-- ── STEP 1 ── -->
+    <div class="step-view" id="view1">
+      <div class="section-number">STEP 01</div>
+      <div class="section-title">Bundle Header</div>
+      <div class="section-desc">Core identity and pricing tiers for this bundle.</div>
+
+      <div class="card">
+        <div class="card-title">Identity <span class="badge-req">Required</span></div>
+        <div class="field-row">
+          <div class="field"><label>EposDiscount ID</label><input type="text" id="eposId" placeholder="e.g. 1234"></div>
+          <div class="field"><label>Subcategory</label><input type="text" id="subcategory" placeholder="e.g. Lunch"></div>
+        </div>
+        <div class="field-row single">
+          <div class="field"><label>Bundle Name</label><input type="text" id="bundleName" placeholder="e.g. The Power Lunch"></div>
+        </div>
+        <div class="field-row single">
+          <div class="field"><label>Description</label><input type="text" id="bundleDesc" placeholder="e.g. 1 Main &amp; 1 Drink"></div>
+        </div>
+        <div class="field-row single">
+          <div class="field"><label>Image URL</label><input type="text" id="imageUrl" placeholder="https://..."></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Base Price Tiers <span class="badge-req">Required</span></div>
+        <div class="field-row five">
+          <div class="field"><label>BP1</label><input type="number" id="bp1" placeholder="0.00" step="0.01"></div>
+          <div class="field"><label>BP2</label><input type="number" id="bp2" placeholder="0.00" step="0.01"></div>
+          <div class="field"><label>BP3</label><input type="number" id="bp3" placeholder="0.00" step="0.01"></div>
+          <div class="field"><label>BP4</label><input type="number" id="bp4" placeholder="0.00" step="0.01"></div>
+          <div class="field"><label>BP5</label><input type="number" id="bp5" placeholder="0.00" step="0.01"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Menu IDs <span class="badge-req">Required</span></div>
+        <div class="field-row single">
+          <div class="field"><label>Menu ID(s) — comma-separated if multiple</label><input type="text" id="menuIds" placeholder="e.g. 32376 or 32376,32377"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" onclick="navTo(2)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 2 ── -->
+    <div class="step-view hidden" id="view2">
+      <div class="section-number">STEP 02</div>
+      <div class="section-title">Availability</div>
+      <div class="section-desc">Set date range and daily time windows. All fields optional.</div>
+
+      <div class="card">
+        <div class="card-title">Date Range <span class="badge-opt">Optional</span></div>
+        <div class="field-row">
+          <div class="field"><label>Available From</label><input type="date" id="availFrom"></div>
+          <div class="field"><label>Available To</label><input type="date" id="availTo"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Day-Specific Time Windows <span class="badge-opt">Optional</span></div>
+        <table class="day-table">
+          <thead><tr><th>Day</th><th>From</th><th>To</th></tr></thead>
+          <tbody id="dayTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" onclick="navTo(1)">← Back</button>
+        <button class="btn btn-primary" onclick="navTo(4)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 4 (API — shown as step 3) ── -->
+    <div class="step-view hidden" id="view4">
+      <div class="section-number">STEP 03</div>
+      <div class="section-title">API Connection</div>
+      <div class="section-desc">Enter your restaurant details to fetch the live product menu. Products will be available as dropdowns in the next step.</div>
+
+      <div class="card">
+        <div class="card-title">Connection Details <span class="badge-req">Required</span></div>
+        <div class="field-row">
+          <div class="field">
+            <label>Order Type</label>
+            <select id="orderType" onchange="updateApiUrl()">
+              <option value="">— select —</option>
+              <option value="dine-in">Dine In (order-pay.pizzaexpress.com)</option>
+              <option value="cc">C&C / Delivery (order.pizzaexpress.com)</option>
+            </select>
+          </div>
+          <div class="field"><label>Restaurant ID</label><input type="text" id="restaurantId" placeholder="e.g. 1741" oninput="updateApiUrl()"></div>
+        </div>
+        <div id="apiUrlPreview" style="display:none;margin-top:4px;">
+          <label>Endpoint</label>
+          <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);background:var(--cream);border:1px solid var(--border);border-radius:5px;padding:7px 10px;word-break:break-all;" id="apiUrlText"></div>
+        </div>
+      </div>
+
+      <div id="fetchStatus"></div>
+
+      <!-- JSON paste fallback -->
+      <div class="card" id="pasteCard" style="display:none;">
+        <div class="card-title">
+          📋 Paste API Response Manually
+          <span class="badge-opt">Fallback</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+          If the fetch fails (e.g. running from a local file), open the URL above in your browser, copy all the JSON, and paste it here.
+        </p>
+        <div class="field">
+          <label>Raw JSON from API</label>
+          <textarea id="pasteJson" rows="6" placeholder='{"menu":{"categories":[...]}}' style="font-family:DM Mono,monospace;font-size:11px;resize:vertical;"></textarea>
+        </div>
+        <div style="margin-top:10px;">
+          <button class="btn btn-secondary" onclick="loadFromPaste()">Load Products from JSON</button>
+        </div>
+        <div id="pasteStatus" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" onclick="navTo(2)">← Back</button>
+        <button class="btn btn-primary" id="fetchBtn" onclick="fetchMenu()">Fetch Products →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 3 (Categories — shown as step 4) ── -->
+    <div class="step-view hidden" id="view3">
+      <div class="section-number">STEP 04</div>
+      <div class="section-title">Categories & Products</div>
+      <div class="section-desc">Define bundle categories and select products from the live menu.</div>
+
+      <div id="apiBanner"></div>
+      <div id="categoriesContainer"></div>
+      <button class="btn btn-secondary" onclick="addCategory()" style="margin-bottom:16px;">+ Add Category</button>
+
+      <div class="actions">
+        <button class="btn btn-secondary" onclick="navTo(4)">← Back</button>
+        <button class="btn btn-primary" onclick="navTo(5)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 5 ── -->
+    <div class="step-view hidden" id="view5">
+      <div class="section-number">STEP 05</div>
+      <div class="section-title">Review & Confirm</div>
+      <div class="section-desc">Verify all products, IDs, portions and uplift prices before generating your CSV.</div>
+
+      <div id="reviewContent"></div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" onclick="navTo(3)">← Back</button>
+        <button class="btn btn-primary" onclick="navTo(6)">Generate CSV →</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 6 ── -->
+    <div class="step-view hidden" id="view6">
+      <div class="section-number">STEP 06</div>
+      <div class="section-title">Generated CSV</div>
+      <div class="section-desc">Your bundle configuration file, ready to save.</div>
+
+      <div id="csvSummary"></div>
+
+      <div class="csv-output">
+        <div class="csv-toolbar">
+          <div class="csv-label">bundle_config.csv</div>
+          <button class="btn-copy" onclick="copyCSV(this)">Copy CSV</button>
+          <button class="btn-copy" onclick="downloadCSV()" style="margin-left:4px;">⬇ CSV</button>
+          <button class="btn-copy" onclick="downloadXLSX()" style="margin-left:4px;background:#1D6F42;color:white;">⬇ Excel (.xlsx)</button>
+        </div>
+        <pre id="csvContent"></pre>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" onclick="navTo(5)">← Back</button>
+        <button class="btn btn-primary" onclick="location.reload()">Start New Bundle</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ── STATE ─────────────────────────────────────────────────────────────────
+const state = {
+  current: 1,
+  allProducts: [],   // [{id, name, portions:[{id,name}]}]
+  categories: [],    // [{id, products:[{pid, selectedProducts:[{productId,productName,portionId,portionName,isStandard}]}]}]
+  csvText: ''
+};
+
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+// Logical display order (view IDs)
+const FLOW = [1, 2, 4, 3, 5, 6];
+let catIdCtr = 0;
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+(function init() {
+  const tbody = document.getElementById('dayTableBody');
+  DAYS.forEach(d => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${d}</td><td><input type="time" id="day${d}From"></td><td><input type="time" id="day${d}To"></td>`;
+    tbody.appendChild(tr);
+  });
+})();
+
+// ── NAV ───────────────────────────────────────────────────────────────────
+function navTo(step) {
+  if (step === state.current) return;
+
+  // Guards
+  if (step !== 1 && state.current === 1 && !validateStep1()) return;
+  if ((step === 3 || step === 5 || step === 6) && state.allProducts.length === 0) {
+    alert('Please complete the API connection step first to load products.');
+    return;
+  }
+  if (step === 5) buildReview();
+  if (step === 6) generateCSV();
+
+  // Show/hide views
+  document.querySelectorAll('.step-view').forEach(v => v.classList.add('hidden'));
+  document.getElementById(`view${step}`).classList.remove('hidden');
+
+  // Update sidebar
+  const curPos = FLOW.indexOf(step);
+  document.querySelectorAll('.step-item').forEach(item => {
+    const s = parseInt(item.dataset.step);
+    const pos = FLOW.indexOf(s);
+    item.classList.remove('active','done','locked');
+    if (s === step) item.classList.add('active');
+    else if (pos < curPos) item.classList.add('done');
+    else if ((s === 3 || s === 5 || s === 6) && state.allProducts.length === 0) item.classList.add('locked');
+  });
+
+  document.getElementById('stepPill').textContent = `Step ${curPos + 1} of 6`;
+  state.current = step;
+  window.scrollTo(0, 0);
+}
+
+// ── VALIDATION ────────────────────────────────────────────────────────────
+function validateStep1() {
+  const ids = ['eposId','subcategory','bundleName','bundleDesc','imageUrl','bp1','bp2','bp3','bp4','bp5','menuIds'];
+  let ok = true;
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el.value.trim()) { el.classList.add('err'); ok = false; }
+    else el.classList.remove('err');
+  });
+  if (!ok) alert('Please fill in all required fields before continuing.');
+  return ok;
+}
+
+// ── API FETCH ─────────────────────────────────────────────────────────────
+function getApiUrl() {
+  const orderType = document.getElementById('orderType').value;
+  const rid = document.getElementById('restaurantId').value.trim();
+  if (!orderType || !rid) return null;
+  const base = orderType === 'dine-in' ? 'https://order-pay.pizzaexpress.com' : 'https://order.pizzaexpress.com';
+  return `${base}/api/application?restaurantId=${rid}`;
+}
+
+function updateApiUrl() {
+  const url = getApiUrl();
+  const preview = document.getElementById('apiUrlPreview');
+  const text = document.getElementById('apiUrlText');
+  if (url) {
+    preview.style.display = 'block';
+    text.textContent = url;
+  } else {
+    preview.style.display = 'none';
+  }
+}
+
+function parseAndLoadProducts(data, rid, statusEl, btn) {
+  const products = [];
+  try {
+    (data?.menu?.categories ?? []).forEach(c =>
+      (c.subCategories ?? []).forEach(sc =>
+        (sc.subProducts ?? []).forEach(p => {
+          const pg = (p.subProducts ?? []).find(s => s.externalId === 'PORTION_CHOICE');
+          const pts = pg?.subProducts ?? [];
+          products.push({
+            id: p.id, name: p.name,
+            portions: pts.length ? pts.map(t => ({ id: t.id, name: t.name })) : [{ id: '1', name: 'Standard' }]
+          });
+        })
+      )
+    );
+  } catch(e) {
+    statusEl.innerHTML = `<div class="alert alert-error">⚠️ Could not parse menu structure: <strong>${e.message}</strong></div>`;
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Fetch Products →'; }
+    return false;
+  }
+
+  if (!products.length) {
+    statusEl.innerHTML = `<div class="alert alert-warning">⚠️ No products found for restaurant ${rid}. Please check the ID.</div>`;
+    if (btn) { btn.disabled = false; btn.innerHTML = 'Fetch Products →'; }
+    return false;
+  }
+
+  state.allProducts = products;
+  statusEl.innerHTML = `<div class="alert alert-success">✓ ${products.length} products loaded from restaurant ${rid}.</div>`;
+  if (btn) btn.innerHTML = '✓ Products Loaded';
+
+  document.querySelectorAll('[data-step="3"],[data-step="5"],[data-step="6"]').forEach(el => el.classList.remove('locked'));
+  if (!state.categories.length) { addCategory(); addCategory(); }
+  document.getElementById('apiBanner').innerHTML =
+    `<div class="alert alert-success" style="margin-bottom:16px;">✓ ${products.length} products available — use the dropdowns below.</div>`;
+
+  navTo(3);
+  return true;
+}
+
+async function fetchMenu() {
+  const orderType = document.getElementById('orderType').value;
+  const rid = document.getElementById('restaurantId').value.trim();
+  if (!orderType || !rid) { alert('Please select order type and enter a restaurant ID.'); return; }
+
+  const url = getApiUrl();
+  const statusEl = document.getElementById('fetchStatus');
+  const btn = document.getElementById('fetchBtn');
+  btn.disabled = true;
+  btn.innerHTML = `<div class="spinner white"></div> Fetching…`;
+  statusEl.innerHTML = `<div class="alert alert-info"><div class="spinner"></div> <span>Calling <strong>${url}</strong>…</span></div>`;
+
+  let data;
+  try {
+    const r = await fetch(url, { mode: 'cors' });
+    if (!r.ok) throw new Error(`HTTP ${r.status} ${r.statusText}`);
+    data = await r.json();
+  } catch (e) {
+    const isCors = e instanceof TypeError && e.message.toLowerCase().includes('fetch');
+    statusEl.innerHTML = `
+      <div class="alert alert-error">
+        ⚠️ <strong>Request failed: ${e.message}</strong><br><br>
+        ${isCors
+          ? `This is likely a <strong>CORS error</strong> — the browser is blocking the request because the app isn't being served from a PizzaExpress domain. 
+             If you're opening the file directly (<code>file://</code>), serve it via a local web server instead (e.g. <code>npx serve .</code> or a VS Code Live Server).
+             <br><br>Alternatively, open <a href="${url}" target="_blank" style="color:inherit;font-weight:700;">${url}</a> in your browser, copy all the JSON, and paste it below.`
+          : `Double-check the Restaurant ID (<strong>${rid}</strong>) and order type, then try again.`
+        }
+      </div>`;
+    // Show paste fallback
+    document.getElementById('pasteCard').style.display = 'block';
+    btn.disabled = false; btn.innerHTML = 'Retry Fetch →'; return;
+  }
+
+  parseAndLoadProducts(data, rid, statusEl, btn);
+}
+
+function loadFromPaste() {
+  const raw = document.getElementById('pasteJson').value.trim();
+  const statusEl = document.getElementById('pasteStatus');
+  const rid = document.getElementById('restaurantId').value.trim() || 'unknown';
+  if (!raw) { statusEl.innerHTML = `<div class="alert alert-warning">Please paste the JSON first.</div>`; return; }
+  let data;
+  try { data = JSON.parse(raw); }
+  catch(e) { statusEl.innerHTML = `<div class="alert alert-error">⚠️ Invalid JSON: <strong>${e.message}</strong></div>`; return; }
+  parseAndLoadProducts(data, rid, statusEl, null);
+}
+
+// ── CATEGORIES ────────────────────────────────────────────────────────────
+function addCategory() {
+  closeAllDropdowns();
+  state.categories.push({ id: ++catIdCtr, products: [] });
+  renderCategories();
+  addProductRow(catIdCtr);
+}
+
+function removeCategory(id) {
+  closeAllDropdowns();
+  state.categories = state.categories.filter(c => c.id !== id);
+  renderCategories();
+}
+
+function addProductRow(catId) {
+  closeAllDropdowns();
+  const cat = state.categories.find(c => c.id === catId);
+  if (!cat) return;
+  cat.products.push({ pid: 'p' + Date.now() + Math.random().toString(36).slice(2,5), selectedProducts: [] });
+  renderCategories();
+}
+
+function removeProductRow(catId, pid) {
+  closeAllDropdowns();
+  const cat = state.categories.find(c => c.id === catId);
+  if (cat) cat.products = cat.products.filter(p => p.pid !== pid);
+  renderCategories();
+}
+
+// Save transient input values before re-render
+function saveCatValues() {
+  const saved = {};
+  state.categories.forEach(cat => {
+    saved[cat.id] = {
+      name: document.getElementById(`catName${cat.id}`)?.value ?? '',
+      min:  document.getElementById(`catMin${cat.id}`)?.value ?? '',
+      max:  document.getElementById(`catMax${cat.id}`)?.value ?? ''
+    };
+  });
+  return saved;
+}
+
+// Save uplift values before re-render
+function saveUpliftValues() {
+  const saved = {};
+  state.categories.forEach(cat => {
+    cat.products.forEach(prod => {
+      (prod.selectedProducts || []).forEach(sel => {
+        const key = `${prod.pid}_${sel.productId}_${sel.portionId}`;
+        ['up1','up2','up3','up4'].forEach(u => {
+          const el = document.getElementById(`${u}_${key}`);
+          if (el) saved[`${u}_${key}`] = el.value;
+        });
+      });
+    });
+  });
+  return saved;
+}
+
+function renderCategories() {
+  const catVals = saveCatValues();
+  const upliftVals = saveUpliftValues();
+  const container = document.getElementById('categoriesContainer');
+  container.innerHTML = '';
+
+  state.categories.forEach((cat, idx) => {
+    const block = document.createElement('div');
+    block.className = 'category-block';
+
+    const cv = catVals[cat.id] || {};
+    block.innerHTML = `
+      <div class="category-header">
+        <div class="cat-num">${idx + 1}</div>
+        <input class="cat-name-input" id="catName${cat.id}" placeholder="Category name e.g. Choose your pizza" value="${escHtml(cv.name||'')}">
+        ${state.categories.length > 1 ? `<button class="btn btn-danger" onclick="removeCategory(${cat.id})">Remove</button>` : ''}
+      </div>
+      <div class="category-body">
+        <div class="field-row">
+          <div class="field"><label>Min Items <span class="badge-opt">Optional</span></label>
+            <input type="number" id="catMin${cat.id}" min="0" placeholder="—" value="${escHtml(cv.min||'')}"></div>
+          <div class="field"><label>Max Items <span class="badge-opt">Optional</span></label>
+            <input type="number" id="catMax${cat.id}" min="0" placeholder="—" value="${escHtml(cv.max||'')}"></div>
+        </div>
+        <hr class="divider">
+        <div class="card-title" style="margin-bottom:10px;">Products</div>
+        <div id="prows_${cat.id}"></div>
+        <button class="btn btn-ghost" onclick="addProductRow(${cat.id})">+ Add Product Row</button>
+      </div>
+    `;
+    container.appendChild(block);
+
+    const rowsEl = block.querySelector(`#prows_${cat.id}`);
+    cat.products.forEach(prod => {
+      const rowNode = buildProductRow(cat.id, prod, upliftVals);
+      rowsEl.appendChild(rowNode);
+      populateProductRow(prod, upliftVals);
+    });
+  });
+}
+
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;'); }
+
+// ── BUILD PRODUCT ROW ─────────────────────────────────────────────────────
+function buildProductRow(catId, prod, upliftVals) {
+  const wrap = document.createElement('div');
+  wrap.className = 'product-row';
+  wrap.id = `prow_${prod.pid}`;
+
+  // Label
+  const lbl = document.createElement('label');
+  lbl.textContent = 'Products';
+  lbl.style.marginBottom = '5px';
+  lbl.style.display = 'block';
+  wrap.appendChild(lbl);
+
+  // Multi-select wrapper
+  const msWrap = document.createElement('div');
+  msWrap.className = 'ms-wrapper';
+  msWrap.style.marginBottom = '0';
+
+  const trigger = document.createElement('div');
+  trigger.className = 'ms-trigger';
+  trigger.id = `trig_${prod.pid}`;
+  trigger.addEventListener('click', e => { e.stopPropagation(); toggleDrop(prod.pid); });
+
+  const drop = document.createElement('div');
+  drop.className = 'ms-dropdown';
+  drop.id = `drop_${prod.pid}`;
+  drop.addEventListener('click', e => e.stopPropagation());
+
+  // Search bar inside dropdown
+  const searchBar = document.createElement('div');
+  searchBar.className = 'ms-search';
+  const searchInp = document.createElement('input');
+  searchInp.type = 'text';
+  searchInp.placeholder = 'Search products…';
+  searchInp.id = `search_${prod.pid}`;
+  searchInp.addEventListener('input', () => renderOptions(prod.pid, prod.selectedProducts, searchInp.value));
+  searchBar.appendChild(searchInp);
+  drop.appendChild(searchBar);
+
+  const optList = document.createElement('div');
+  optList.id = `opts_${prod.pid}`;
+  drop.appendChild(optList);
+
+  msWrap.appendChild(trigger);
+  msWrap.appendChild(drop);
+  wrap.appendChild(msWrap);
+
+  // Portions area
+  const portArea = document.createElement('div');
+  portArea.className = 'portions-area';
+  portArea.id = `ports_${prod.pid}`;
+  wrap.appendChild(portArea);
+
+  // Remove row button
+  const remBtn = document.createElement('button');
+  remBtn.className = 'btn btn-danger';
+  remBtn.style.marginTop = '10px';
+  remBtn.textContent = '✕ Remove Row';
+  remBtn.addEventListener('click', () => removeProductRow(catId, prod.pid));
+  wrap.appendChild(remBtn);
+
+  // Append to DOM first, then render — renderOptions/renderTags use getElementById
+  // so the elements must be in the document before we can populate them.
+  // We return wrap immediately and let renderCategories call populateProductRow after appending.
+  return wrap;
+}
+
+function populateProductRow(prod, upliftVals) {
+  renderOptions(prod.pid, prod.selectedProducts, '');
+  renderTags(prod.pid, prod.selectedProducts);
+  renderPortions(prod.pid, prod.selectedProducts, upliftVals || {});
+}
+
+// ── DROPDOWN RENDERING ────────────────────────────────────────────────────
+function renderOptions(pid, selected, filter) {
+  const list = document.getElementById(`opts_${pid}`);
+  if (!list) return;
+  list.innerHTML = '';
+  const fl = filter.toLowerCase();
+  const filtered = state.allProducts.filter(p => !fl || p.name.toLowerCase().includes(fl));
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="ms-empty">No products match "${filter}"</div>`;
+    return;
+  }
+
+  filtered.forEach(product => {
+    const singlePortion = product.portions.length === 1 && product.portions[0].name === 'Standard';
+
+    if (singlePortion) {
+      // Single-portion product — show as a flat option, tick the whole thing
+      const pt = product.portions[0];
+      const isSel = selected.some(s => s.productId === product.id && s.portionId === pt.id);
+      const opt = document.createElement('div');
+      opt.className = `ms-option${isSel ? ' selected' : ''}`;
+      opt.innerHTML = `<div class="ms-check">${isSel ? '✓' : ''}</div><span>${product.name}</span>`;
+      opt.addEventListener('click', e => { e.stopPropagation(); togglePortion(pid, product, pt); });
+      list.appendChild(opt);
+    } else {
+      // Multi-portion product — show product name as a non-selectable header, portions as sub-rows
+      const anySelected = product.portions.some(pt =>
+        selected.some(s => s.productId === product.id && s.portionId === pt.id)
+      );
+
+      const header = document.createElement('div');
+      header.className = 'ms-product-header';
+      header.innerHTML = `<span class="ms-product-name">${product.name}</span>`;
+      list.appendChild(header);
+
+      product.portions.forEach(pt => {
+        const isSel = selected.some(s => s.productId === product.id && s.portionId === pt.id);
+        const sub = document.createElement('div');
+        sub.className = `ms-option ms-sub-option${isSel ? ' selected' : ''}`;
+        sub.innerHTML = `<div class="ms-check">${isSel ? '✓' : ''}</div><span>${pt.name}</span>`;
+        sub.addEventListener('click', e => { e.stopPropagation(); togglePortion(pid, product, pt); });
+        list.appendChild(sub);
+      });
+    }
+  });
+}
+
+function renderTags(pid, selected) {
+  const trig = document.getElementById(`trig_${pid}`);
+  if (!trig) return;
+  trig.innerHTML = '';
+  if (!selected.length) {
+    trig.innerHTML = `<span class="ms-placeholder">Select products &amp; portions…</span><span class="ms-arrow">▼</span>`;
+    return;
+  }
+  selected.forEach(sel => {
+    const tag = document.createElement('span');
+    tag.className = 'ms-tag';
+    const label = sel.isStandard ? sel.productName : `${sel.productName} · ${sel.portionName}`;
+    tag.innerHTML = `${label}<span class="ms-tag-x">×</span>`;
+    tag.querySelector('.ms-tag-x').addEventListener('click', e => {
+      e.stopPropagation();
+      deselectPortion(pid, sel.productId, sel.portionId);
+    });
+    trig.appendChild(tag);
+  });
+  const arrow = document.createElement('span');
+  arrow.className = 'ms-arrow';
+  arrow.textContent = '▼';
+  trig.appendChild(arrow);
+}
+
+function renderPortions(pid, selected, upliftVals = {}) {
+  const area = document.getElementById(`ports_${pid}`);
+  if (!area) return;
+  area.innerHTML = '';
+  if (!selected.length) return;
+
+  const hdr = document.createElement('div');
+  hdr.className = 'portions-header';
+  hdr.style.gridTemplateColumns = '1fr repeat(4, 72px)';
+  hdr.innerHTML = `<span>Product / Portion</span><span style="text-align:center">UP1</span><span style="text-align:center">UP2</span><span style="text-align:center">UP3</span><span style="text-align:center">UP4</span>`;
+  area.appendChild(hdr);
+
+  // One row per selected portion (selected is now flat: [{productId, productName, portionId, portionName, isStandard}])
+  selected.forEach(sel => {
+    const key = `${pid}_${sel.productId}_${sel.portionId}`;
+    const label = sel.isStandard
+      ? `<span class="portion-name">${sel.productName}</span>`
+      : `<span class="portion-name">${sel.productName} <span style="color:var(--muted);font-weight:400">· ${sel.portionName}</span></span>`;
+
+    const row = document.createElement('div');
+    row.className = 'portion-row';
+    row.style.gridTemplateColumns = '1fr repeat(4, 72px)';
+    row.innerHTML = `
+      ${label}
+      <input type="number" id="up1_${key}" placeholder="0.00" step="0.01" value="${upliftVals['up1_'+key]||''}">
+      <input type="number" id="up2_${key}" placeholder="0.00" step="0.01" value="${upliftVals['up2_'+key]||''}">
+      <input type="number" id="up3_${key}" placeholder="0.00" step="0.01" value="${upliftVals['up3_'+key]||''}">
+      <input type="number" id="up4_${key}" placeholder="0.00" step="0.01" value="${upliftVals['up4_'+key]||''}">
+    `;
+    area.appendChild(row);
+  });
+}
+
+// ── DROPDOWN INTERACTION ──────────────────────────────────────────────────
+function toggleDrop(pid) {
+  const drop = document.getElementById(`drop_${pid}`);
+  const trig = document.getElementById(`trig_${pid}`);
+  const isOpen = drop.classList.contains('open');
+  closeAllDropdowns();
+  if (!isOpen) {
+    drop.classList.add('open');
+    trig.classList.add('open');
+    const inp = drop.querySelector('input');
+    if (inp) setTimeout(() => inp.focus(), 40);
+  }
+}
+
+function closeAllDropdowns() {
+  document.querySelectorAll('.ms-dropdown.open').forEach(d => d.classList.remove('open'));
+  document.querySelectorAll('.ms-trigger.open').forEach(t => t.classList.remove('open'));
+}
+
+document.addEventListener('click', closeAllDropdowns);
+
+function getProd(pid) {
+  for (const cat of state.categories) {
+    const p = cat.products.find(x => x.pid === pid);
+    if (p) return p;
+  }
+  return null;
+}
+
+// selectedProducts is now a FLAT array of {productId, productName, portionId, portionName, isStandard}
+function togglePortion(pid, product, portion) {
+  const prod = getProd(pid);
+  if (!prod) return;
+  const upliftVals = saveUpliftValues();
+  const idx = prod.selectedProducts.findIndex(s => s.productId === product.id && s.portionId === portion.id);
+  if (idx >= 0) {
+    prod.selectedProducts.splice(idx, 1);
+  } else {
+    prod.selectedProducts.push({
+      productId: product.id,
+      productName: product.name,
+      portionId: portion.id,
+      portionName: portion.name,
+      isStandard: portion.name === 'Standard' && product.portions.length === 1
+    });
+  }
+  const search = document.getElementById(`search_${pid}`)?.value ?? '';
+  renderOptions(pid, prod.selectedProducts, search);
+  renderTags(pid, prod.selectedProducts);
+  renderPortions(pid, prod.selectedProducts, upliftVals);
+}
+
+function deselectPortion(pid, productId, portionId) {
+  const prod = getProd(pid);
+  if (!prod) return;
+  const upliftVals = saveUpliftValues();
+  prod.selectedProducts = prod.selectedProducts.filter(s => !(s.productId === productId && s.portionId === portionId));
+  renderTags(pid, prod.selectedProducts);
+  renderPortions(pid, prod.selectedProducts, upliftVals);
+  renderOptions(pid, prod.selectedProducts, document.getElementById(`search_${pid}`)?.value ?? '');
+}
+
+// ── COLLECT ALL DATA ──────────────────────────────────────────────────────
+function collectAll() {
+  const g = id => document.getElementById(id)?.value?.trim() ?? '';
+  const header = {
+    eposId: g('eposId'), subcategory: g('subcategory'),
+    bundleName: g('bundleName'), bundleDesc: g('bundleDesc'),
+    imageUrl: g('imageUrl'), availFrom: g('availFrom'), availTo: g('availTo'),
+    days: {},
+    bp1:g('bp1'), bp2:g('bp2'), bp3:g('bp3'), bp4:g('bp4'), bp5:g('bp5'),
+    menuIds: g('menuIds')
+  };
+  DAYS.forEach(d => { header.days[d] = { from: g(`day${d}From`), to: g(`day${d}To`) }; });
+
+  const categories = state.categories.map(cat => ({
+    name: g(`catName${cat.id}`) || `Category ${cat.id}`,
+    min: g(`catMin${cat.id}`),
+    max: g(`catMax${cat.id}`),
+    rows: cat.products.map(prod => ({
+      pid: prod.pid,
+      entries: (prod.selectedProducts || []).map(sel => {
+        const key = `${prod.pid}_${sel.productId}_${sel.portionId}`;
+        return {
+          productId: sel.productId, portionId: sel.portionId,
+          label: sel.isStandard ? sel.productName : `${sel.productName} · ${sel.portionName}`,
+          up1: g(`up1_${key}`), up2: g(`up2_${key}`), up3: g(`up3_${key}`), up4: g(`up4_${key}`)
+        };
+      })
+    }))
+  }));
+
+  return { header, categories };
+}
+
+// ── REVIEW ────────────────────────────────────────────────────────────────
+function buildReview() {
+  const { categories } = collectAll();
+  const el = document.getElementById('reviewContent');
+  let html = '';
+
+  categories.forEach(cat => {
+    const all = cat.rows.flatMap(r => r.entries);
+    if (!all.length) {
+      html += `<div class="alert alert-warning">Category "<strong>${cat.name}</strong>" has no products selected.</div>`;
+      return;
+    }
+    html += `
+      <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px;">
+        <div style="background:#F8F5F2;padding:10px 16px;font-size:12px;font-weight:600;border-bottom:1px solid var(--border);">
+          ${cat.name}
+          ${cat.min||cat.max ? `<span style="color:var(--muted);font-weight:400;margin-left:8px;">min: ${cat.min||'—'} / max: ${cat.max||'—'}</span>` : ''}
+        </div>
+        <table class="lookup-table">
+          <thead><tr><th>Product / Portion</th><th>Product ID</th><th>Portion ID</th><th>UP1</th><th>UP2</th><th>UP3</th><th>UP4</th></tr></thead>
+          <tbody>
+            ${all.map(e => `<tr>
+              <td style="font-family:'DM Sans',sans-serif">${e.label}</td>
+              <td class="status-ok">${e.productId}</td>
+              <td>${e.portionId}</td>
+              <td>${e.up1||'—'}</td><td>${e.up2||'—'}</td><td>${e.up3||'—'}</td><td>${e.up4||'—'}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  });
+
+  el.innerHTML = html || `<div class="alert alert-warning">No products selected yet. Go back and add products.</div>`;
+}
+
+// ── GENERATE CSV ──────────────────────────────────────────────────────────
+// All rows are 36 columns wide. Column layout:
+//  1  EposDiscountId        22  Bundle Category Name   27  BP1
+//  2  Subcategory           23  Minimum Items          28  BP2
+//  3  Bundle Name           24  Maximum Items          29  BP3
+//  4  Description           25  Product ID             30  BP4
+//  5  Image Url             26  Portion ID             31  BP5
+//  6  Available From                                   32  UP1
+//  7  Available To                                     33  UP2
+//  8  Monday From                                      34  UP3
+//  9  Monday To                                        35  UP4
+// 10  Tuesday From                                     36  Menu ID
+// ...
+// 21  Sunday To
+//
+// Bundle header row:  cols 1–21 + 27–31 + 36  (cols 22–26, 32–35 blank)
+// Category row:       cols 22–24              (all other cols blank)
+// Product row:        cols 25–26 + 32–35      (all other cols blank)
+
+const TOTAL_COLS = 36;
+
+function makeRow(fieldMap) {
+  // fieldMap: { colIndex(1-based): value }
+  const row = Array(TOTAL_COLS).fill('');
+  for (const [col, val] of Object.entries(fieldMap)) {
+    const v = String(val ?? '');
+    row[parseInt(col) - 1] = v.includes(',') ? `"${v}"` : v;
+  }
+  return row.join(',');
+}
+
+function generateCSV() {
+  const { header, categories } = collectAll();
+  const menuIds = (header.menuIds||'').includes(',') ? `"${header.menuIds}"` : (header.menuIds||'');
+
+  // Bundle header row
+  const headerMap = {
+    1: header.eposId,       2: header.subcategory,
+    3: header.bundleName,   4: header.bundleDesc,
+    5: header.imageUrl,     6: header.availFrom,    7: header.availTo,
+    27: header.bp1,  28: header.bp2,  29: header.bp3,
+    30: header.bp4,  31: header.bp5,  36: menuIds,
+  };
+  DAYS.forEach((d, i) => {
+    headerMap[8 + i * 2]     = header.days[d].from;
+    headerMap[8 + i * 2 + 1] = header.days[d].to;
+  });
+
+  const rows = [makeRow(headerMap)];
+
+  categories.forEach(cat => {
+    // Category row: cols 22–24
+    rows.push(makeRow({ 22: cat.name, 23: cat.min, 24: cat.max }));
+
+    // Product rows: cols 25–26 + 32–35
+    cat.rows.forEach(row => {
+      row.entries.forEach(e => {
+        rows.push(makeRow({
+          25: e.productId, 26: e.portionId,
+          32: e.up1||'', 33: e.up2||'', 34: e.up3||'', 35: e.up4||''
+        }));
+      });
+    });
+  });
+
+  const csv = rows.join('\n');
+  state.csvText = csv;
+  document.getElementById('csvContent').textContent = csv;
+
+  const blanks = [];
+  if (!header.availFrom) blanks.push('Available From');
+  if (!header.availTo) blanks.push('Available To');
+  DAYS.forEach(d => { if (!header.days[d].from && !header.days[d].to) blanks.push(`${d} window`); });
+
+  document.getElementById('csvSummary').innerHTML = blanks.length
+    ? `<div class="alert alert-warning">📋 Left blank: <strong>${blanks.join(', ')}</strong>. These will appear as empty cells in the CSV.</div>`
+    : `<div class="alert alert-success">✓ All fields populated. CSV is complete.</div>`;
+}
+
+function copyCSV(btn) {
+  if (!state.csvText) return;
+  navigator.clipboard.writeText(state.csvText).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = orig, 1800);
+  }).catch(() => {
+    // Fallback for browsers that block clipboard API
+    const ta = document.createElement('textarea');
+    ta.value = state.csvText;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = orig, 1800);
+  });
+}
+
+function downloadCSV() {
+  if (!state.csvText) return;
+  const blob = new Blob([state.csvText], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'bundle_config.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function downloadXLSX() {
+  if (!state.csvText) return;
+
+  // Parse the CSV into a 2D array (respects quoted fields with commas)
+  function parseCSV(text) {
+    return text.split('\n').map(line => {
+      const cells = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQ = !inQ; }
+        else if (ch === ',' && !inQ) { cells.push(cur); cur = ''; }
+        else { cur += ch; }
+      }
+      cells.push(cur);
+      return cells;
+    });
+  }
+
+  const data = parseCSV(state.csvText);
+
+  // Convert to worksheet — coerce numeric-looking strings to numbers
+  const ws = XLSX.utils.aoa_to_sheet(data.map(row =>
+    row.map(cell => {
+      if (cell === '') return cell;
+      const n = Number(cell);
+      return isNaN(n) ? cell : n;
+    })
+  ));
+
+  // Set column widths so it opens legibly
+  ws['!cols'] = Array(36).fill({ wch: 18 });
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Bundle Config');
+  XLSX.writeFile(wb, 'bundle_config.xlsx');
+}
+</script>
+</body>
+</html>
